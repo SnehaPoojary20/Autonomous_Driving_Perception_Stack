@@ -1,14 +1,18 @@
-fastapi==0.115.*
-uvicorn[standard]==0.30.*
-python-multipart
+# Core: API, detection/tracking, depth, export/benchmark
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
 numpy
 opencv-python
 ultralytics
+lap>=0.5.12      # needed by the ByteTrack tracker
 torch
 torchvision
-timm
+timm            # needed by MiDaS
 onnx
 onnxruntime
-wandb
 pyyaml
-carla==0.9.15
+pytest
+httpx
+# Training logging (optional): pip install -r requirements-train.txt
+# CARLA/ROS2 simulation (optional, Linux): see requirements-sim.txt

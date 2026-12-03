@@ -1,22 +1,46 @@
-import cv2, numpy as np
+import cv2
+import numpy as np
+
 
 def detect_lanes(frame):
-    """Classical lane detection: Canny -> ROI mask -> Hough -> averaged left/right lines."""
+    """Classical lane detection: Canny -> ROI mask -> Hough -> averaged left/right lines.
+
+    Returns up to two lines ``[x1, y1, x2, y2]`` (left, right) in pixel
+    coordinates, running from the bottom of the image to 62% of its height.
+    Only works for clear, roughly straight lane markings in front of the car.
+    """
     h, w = frame.shape[:2]
-    edges = cv2.Canny(cv2.GaussianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (5, 5), 0), 50, 150)
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 50, 150)
+
+    # Keep only a triangle-like region in front of the vehicle.
     mask = np.zeros_like(edges)
-    cv2.fillPoly(mask, [np.array([[(0, h), (int(w * .45), int(h * .6)), (int(w * .55), int(h * .6)), (w, h)]], np.int32)], 255)
-    lines = cv2.HoughLinesP(cv2.bitwise_and(edges, mask), 1, np.pi / 180, 40, minLineLength=40, maxLineGap=100)
+    roi = np.array(
+        [[(0, h), (int(w * 0.45), int(h * 0.6)), (int(w * 0.55), int(h * 0.6)), (w, h)]],
+        np.int32,
+    )
+    cv2.fillPoly(mask, [roi], 255)
+
+    lines = cv2.HoughLinesP(
+        cv2.bitwise_and(edges, mask), 1, np.pi / 180, 40, minLineLength=40, maxLineGap=100
+    )
+    if lines is None:
+        return []
+
+    # OpenCV 4 returns shape (N, 1, 4), OpenCV 5 returns (N, 4).
     sides = {"l": [], "r": []}
-    for l in (lines if lines is not None else []):
-        x1, y1, x2, y2 = l[0]
-        if x2 == x1: continue
-        m = (y2 - y1) / (x2 - x1)
-        if abs(m) < 0.4: continue
-        sides["l" if m < 0 else "r"].append((m, y1 - m * x1))
+    for x1, y1, x2, y2 in np.asarray(lines).reshape(-1, 4):
+        if x2 == x1:
+            continue
+        slope = (y2 - y1) / (x2 - x1)
+        if abs(slope) < 0.4:  # ignore near-horizontal lines
+            continue
+        # Image y points down, so the left lane has a negative slope.
+        sides["l" if slope < 0 else "r"].append((slope, y1 - slope * x1))
+
     out = []
-    for k in sides:
-        if sides[k]:
-            m, b = np.mean(sides[k], axis=0)
-            out.append([int((h - b) / m), h, int((h * .62 - b) / m), int(h * .62)])
+    for key in ("l", "r"):
+        if sides[key]:
+            m, b = np.mean(sides[key], axis=0)
+            out.append([int((h - b) / m), h, int((h * 0.62 - b) / m), int(h * 0.62)])
     return out

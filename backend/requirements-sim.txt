@@ -1,0 +1,4 @@
+# Only for the CARLA + ROS2 demo (Ubuntu 22.04, Python 3.10, ROS2 Humble).
+# rclpy / sensor_msgs come from the ROS2 installation (apt), NOT from pip.
+-r requirements.txt
+carla==0.9.15

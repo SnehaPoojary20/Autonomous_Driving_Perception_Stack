@@ -1,12 +1,9 @@
-# Perception Console – Frontend (React + Vite)
+# Frontend
 
-## Setup
-Requires Node.js 18+.
+React + Vite dashboard for the perception pipeline. See the [project README](../README.md).
+
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev      # http://localhost:5173 (backend expected at http://localhost:8000)
+npm run build
 ```
-Backend URL lives in `.env` (`VITE_API=http://localhost:8000`). Production build: `npm run build`.
-
-Packages: react, react-dom, lucide-react, vite, @vitejs/plugin-react.
-Features: image upload, live camera stream over WebSocket, lane/depth toggles, tracked objects with distance, ONNX/TensorRT benchmark bars.
